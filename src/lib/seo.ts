@@ -12,7 +12,7 @@ import {
 } from 'react-ssr-seo-toolkit';
 import { printValidationReport, validateSEO } from 'react-ssr-seo-toolkit/validation';
 
-export const SITE_URL = 'https://glowgel.store';
+export const SITE_URL = 'https://glowinggel.tech';
 export const SITE_NAME = 'GlowGel';
 export const PRODUCT_IMAGE_URL = `${SITE_URL}/images/product.jpg`;
 export const HOME_TITLE = 'Glowing Gel 70 ml | GlowGel Bangladesh';

@@ -85,19 +85,27 @@ Admin and authentication layouts keep their existing `noindex, nofollow` directi
 - Includes hidden honeypot field (`website`) to filter automated bot submissions.
 - Prevents duplicate submissions while a request is in flight and disables the submit button after a confirmed order.
 
-## Production setup for glowgel.store
+## Production setup for glowinggel.tech
 
 The production frontend is a static Astro build. Copy `.env.production.example` to `.env.production` (or configure the same values in the hosting provider's build environment) before running `npm run build`:
 
 ```env
-PUBLIC_API_BASE_URL=https://glowgel.store
-PUBLIC_ORDER_URL=https://glowgel.store/api/orders
+PUBLIC_API_BASE_URL=https://glowinggel.tech
+PUBLIC_ORDER_URL=https://glowinggel.tech/api/orders
 ```
 
 These are public frontend settings and are compiled into the generated site. Do not put database credentials, JWT secrets, or other server secrets in frontend environment variables.
 
-The hosting platform must route `/api/*` to the Express backend **before** its static-site fallback, preserving the `/api` prefix. Serve both frontend and API over HTTPS. Configure DNS and TLS for `glowgel.store`; if `www.glowgel.store` is enabled, configure its certificate and redirect or serve it consistently.
+The hosting platform must route `https://glowinggel.tech/api/*` to the Express backend **before** its static-site fallback, preserving the `/api` prefix. Serve both frontend and API over HTTPS. Configure DNS and TLS for `glowinggel.tech` and `admin.glowinggel.tech`. The admin app routes currently live under `/admin/*`; configure the admin hostname's root to redirect or rewrite to `/admin/`.
 
-The backend's production environment is shown in `../glow-gel-backend/.env.production.example`. Configure it in the backend host's secret/environment settings, use managed PostgreSQL, and set `FRONTEND_URL` to the browser origins. Apply committed migrations with `prisma migrate deploy` before starting the new backend version. Verify `https://glowgel.store/api/health` and `/api/health/database` after routing is active.
+The backend's production environment is shown in `../glow-gel-backend/.env.production.example`. Configure it in the backend host's secret/environment settings, use managed PostgreSQL, and set `FRONTEND_URL=https://glowinggel.tech,https://admin.glowinggel.tech`. Apply committed migrations with `prisma migrate deploy` before starting the new backend version. Verify `https://glowinggel.tech/api/health` and `/api/health/database` after routing is active.
 
 The host-specific proxy configuration cannot be supplied generically; its syntax depends on whether the site is deployed using Nginx, a static host rewrite, a CDN, or another platform.
+
+## Dockploy deployment (separate apps)
+
+Deploy this project as a Dockerfile app from the frontend project directory. The multi-stage [Dockerfile](./Dockerfile) builds the static site and serves it with Nginx on port `80`. Its defaults already build for `glowinggel.tech`; override the `PUBLIC_API_BASE_URL` and `PUBLIC_ORDER_URL` build arguments only if the API host changes.
+
+Attach both `glowinggel.tech` and `admin.glowinggel.tech` to the frontend app on port `80`. Nginx serves the public homepage on the root domain and redirects the admin subdomain root to `/admin/`.
+
+The backend is a separate Dockploy app. Configure a higher-priority Dockploy/Traefik route for host `glowinggel.tech` plus path prefix `/api` to the backend port `5000`. Preserve the `/api` prefix so the Express routes match. This API route must take precedence over the frontend catch-all domain route.
