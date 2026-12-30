@@ -7,8 +7,8 @@ RUN npm ci
 
 COPY . .
 
-ARG PUBLIC_API_BASE_URL=https://glowinggel.tech
-ARG PUBLIC_ORDER_URL=https://glowinggel.tech/api/orders
+ARG PUBLIC_API_BASE_URL=https://api.glowinggel.tech
+ARG PUBLIC_ORDER_URL=https://api.glowinggel.tech/api/orders
 ARG PUBLIC_META_PIXEL_ID=
 ARG PUBLIC_TIKTOK_PIXEL_ID=
 
