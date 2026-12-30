@@ -1,0 +1,284 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import OrderFilters from '../../components/admin/OrderFilters.astro';
+import OrdersTable from '../../components/admin/OrdersTable.astro';
+import Pagination from '../../components/admin/Pagination.astro';
+import OrderDetailsModal from '../../components/admin/OrderDetailsModal.astro';
+---
+
+<AdminLayout title="Orders" activeNav="orders">
+  <button
+    slot="notice-action"
+    id="reset-mock-data-btn"
+    type="button"
+    class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+  >
+    Reset Mock Data
+  </button>
+
+  <!-- Page Header -->
+  <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Orders</h1>
+      <p class="mt-1 text-sm text-slate-500">Manage and track all customer orders.</p>
+    </div>
+
+    <div class="flex items-center gap-2 text-xs text-slate-500">
+      <span class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 shadow-2xs">
+        Product: Glowing Gel (৳890 · COD)
+      </span>
+    </div>
+  </div>
+
+  <!-- Search & Filters -->
+  <OrderFilters />
+
+  <!-- Orders Table -->
+  <OrdersTable />
+
+  <!-- Pagination -->
+  <Pagination />
+
+  <!-- Order Details Modal -->
+  <OrderDetailsModal />
+</AdminLayout>
+
+<script>
+  import {
+    ALL_ORDER_STATUSES,
+    ORDER_STATUS_META,
+    type OrderStatus,
+  } from '../../lib/admin/order-types';
+  import { getApiDashboardStats, getApiOrders, orderService, updateApiOrderStatus } from '../../lib/admin/order-service';
+  import { renderOrdersList, setupOrderDetailsModal } from '../../lib/admin/order-ui';
+
+  interface FilterState {
+    search: string;
+    status: OrderStatus | 'all';
+    dateFrom: string;
+    dateTo: string;
+    page: number;
+    pageSize: number;
+  }
+
+  const state: FilterState = {
+    search: '',
+    status: 'all',
+    dateFrom: '',
+    dateTo: '',
+    page: 1,
+    pageSize: 10,
+  };
+
+  const searchInput = document.getElementById('orders-search-input') as HTMLInputElement | null;
+  const dateFromInput = document.getElementById('orders-date-from') as HTMLInputElement | null;
+  const dateToInput = document.getElementById('orders-date-to') as HTMLInputElement | null;
+  const clearFiltersBtn = document.getElementById('orders-clear-filters') as HTMLButtonElement | null;
+  const statusFilterBtns = document.querySelectorAll<HTMLButtonElement>('.status-filter-btn');
+
+  const tableBody = document.getElementById('orders-table-body');
+  const mobileList = document.getElementById('orders-mobile-list');
+  const emptyState = document.getElementById('orders-empty-state');
+
+  const paginationSummary = document.getElementById('pagination-summary');
+  const paginationIndicator = document.getElementById('pagination-page-indicator');
+  const pageSizeSelect = document.getElementById('pagination-page-size') as HTMLSelectElement | null;
+  const prevPageBtn = document.getElementById('pagination-prev') as HTMLButtonElement | null;
+  const nextPageBtn = document.getElementById('pagination-next') as HTMLButtonElement | null;
+  const resetMockBtn = document.getElementById('reset-mock-data-btn');
+
+  async function updateStatusTabCounts() {
+    const stats = Boolean(import.meta.env.PUBLIC_API_BASE_URL)
+      ? await getApiDashboardStats()
+      : orderService.getDashboardStats();
+    const counts: Record<string, number> = {
+      all: stats.totalOrders,
+      pending: stats.pendingOrders,
+      confirmed: stats.confirmedOrders,
+      processing: stats.processingOrders,
+      shipped: stats.shippedOrders,
+      delivered: stats.deliveredOrders,
+      cancelled: stats.cancelledOrders,
+    };
+
+    for (const key of ['all', ...ALL_ORDER_STATUSES]) {
+      const badge = document.querySelector(`[data-status-count="${key}"]`);
+      if (badge) badge.textContent = String(counts[key] ?? 0);
+    }
+  }
+
+  function updateActiveStatusTabUI() {
+    statusFilterBtns.forEach((btn) => {
+      const tabStatus = btn.dataset.statusFilter;
+      const isActive = tabStatus === state.status;
+      const countBadge = btn.querySelector<HTMLElement>('[data-status-count]');
+
+      if (isActive) {
+        btn.className =
+          'status-filter-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-900 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white transition-colors cursor-pointer';
+        if (countBadge) {
+          countBadge.className = 'tabular-nums rounded-full bg-white/20 px-1.5 py-0.2 text-[11px]';
+        }
+      } else {
+        btn.className =
+          'status-filter-btn inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 cursor-pointer';
+        if (countBadge) {
+          countBadge.className = 'tabular-nums rounded-full bg-slate-100 px-1.5 py-0.2 text-[11px] text-slate-600';
+        }
+      }
+    });
+  }
+
+  function updateClearButtonState() {
+    if (!clearFiltersBtn) return;
+    const hasFilters =
+      state.search.trim() !== '' ||
+      state.status !== 'all' ||
+      state.dateFrom !== '' ||
+      state.dateTo !== '';
+    clearFiltersBtn.disabled = !hasFilters;
+  }
+
+  async function render() {
+    if (!tableBody || !mobileList || !emptyState) return;
+
+    const apiEnabled = Boolean(import.meta.env.PUBLIC_API_BASE_URL);
+    const result = apiEnabled
+      ? await getApiOrders({
+          search: state.search,
+          status: state.status,
+          dateFrom: state.dateFrom,
+          dateTo: state.dateTo,
+          page: state.page,
+          pageSize: state.pageSize,
+        })
+      : orderService.getOrders({
+      search: state.search,
+      status: state.status,
+      dateFrom: state.dateFrom,
+      dateTo: state.dateTo,
+      page: state.page,
+      pageSize: state.pageSize,
+    });
+
+    state.page = result.page;
+
+    updateStatusTabCounts();
+    updateActiveStatusTabUI();
+    updateClearButtonState();
+
+    renderOrdersList(result.orders, {
+      compact: false,
+      tableBody,
+      mobileList,
+      emptyState,
+      onViewOrder: (orderId) => modal.open(orderId),
+      onStatusChange: async (orderId, nextStatus) => {
+        const updated = apiEnabled
+          ? await updateApiOrderStatus(orderId, nextStatus)
+          : orderService.updateOrderStatus(orderId, nextStatus);
+        if (updated) {
+          render();
+          window.showAdminToast?.(
+            `Order ${updated.id} updated to ${ORDER_STATUS_META[updated.status].label} (temporary mock state)`,
+            'success'
+          );
+        }
+      },
+    });
+
+    // Update pagination UI
+    const startItem = result.total === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
+    const endItem = Math.min(result.total, result.page * result.pageSize);
+
+    if (paginationSummary) {
+      paginationSummary.textContent = `Showing ${startItem}–${endItem} of ${result.total} order${result.total === 1 ? '' : 's'}`;
+    }
+    if (paginationIndicator) {
+      paginationIndicator.textContent = `Page ${result.page} of ${result.totalPages}`;
+    }
+    if (prevPageBtn) {
+      prevPageBtn.disabled = result.page <= 1;
+    }
+    if (nextPageBtn) {
+      nextPageBtn.disabled = result.page >= result.totalPages;
+    }
+  }
+
+  const modal = setupOrderDetailsModal(() => {
+    render();
+  });
+
+  // Search
+  searchInput?.addEventListener('input', () => {
+    state.search = searchInput.value;
+    state.page = 1;
+    render();
+  });
+
+  // Date filters
+  dateFromInput?.addEventListener('change', () => {
+    state.dateFrom = dateFromInput.value;
+    state.page = 1;
+    render();
+  });
+
+  dateToInput?.addEventListener('change', () => {
+    state.dateTo = dateToInput.value;
+    state.page = 1;
+    render();
+  });
+
+  // Status filter tabs
+  statusFilterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextStatus = (btn.dataset.statusFilter ?? 'all') as OrderStatus | 'all';
+      state.status = nextStatus;
+      state.page = 1;
+      render();
+    });
+  });
+
+  // Clear filters
+  clearFiltersBtn?.addEventListener('click', () => {
+    state.search = '';
+    state.status = 'all';
+    state.dateFrom = '';
+    state.dateTo = '';
+    state.page = 1;
+
+    if (searchInput) searchInput.value = '';
+    if (dateFromInput) dateFromInput.value = '';
+    if (dateToInput) dateToInput.value = '';
+    render();
+  });
+
+  // Pagination controls
+  pageSizeSelect?.addEventListener('change', () => {
+    state.pageSize = Number(pageSizeSelect.value) || 10;
+    state.page = 1;
+    render();
+  });
+
+  prevPageBtn?.addEventListener('click', () => {
+    if (state.page > 1) {
+      state.page -= 1;
+      render();
+    }
+  });
+
+  nextPageBtn?.addEventListener('click', () => {
+    state.page += 1;
+    render();
+  });
+
+  // Reset mock data
+  resetMockBtn?.addEventListener('click', () => {
+    orderService.resetMockData();
+    state.page = 1;
+    render();
+    window.showAdminToast?.('Mock dataset restored to initial state', 'info');
+  });
+
+  render();
+</script>

@@ -1,0 +1,20 @@
+---
+const configuredOrderUrl = (import.meta.env.PUBLIC_ORDER_URL ?? '').trim();
+const apiBaseUrl = (import.meta.env.PUBLIC_API_BASE_URL ?? '').trim().replace(/\/$/, '');
+const orderUrl = configuredOrderUrl || (apiBaseUrl ? `${apiBaseUrl}/api/orders` : '');
+---
+
+<form id="order" class="order-form" data-order-url={orderUrl}>
+  <h2>অর্ডার করুন</h2>
+  <label>নাম<input name="name" autocomplete="name" required /></label>
+  <label>ফোন নম্বর<input name="phone" type="tel" autocomplete="tel" placeholder="01XXXXXXXXX" required /></label>
+  <label>ঠিকানা<textarea name="address" rows="3" autocomplete="street-address" placeholder="বাসা, রোড, থানা, জেলা" required></textarea></label>
+  <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+  <button class="btn">অর্ডার কনফার্ম করুন (৳890)</button>
+  <p id="msg" role="status"></p>
+</form>
+
+<script>
+  import { initOrderForm } from '../scripts/order-form';
+  initOrderForm();
+</script>

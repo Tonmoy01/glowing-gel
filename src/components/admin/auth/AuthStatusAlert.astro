@@ -1,0 +1,50 @@
+---
+export interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<div
+  id={id}
+  role="alert"
+  aria-live="polite"
+  class="hidden rounded-lg border px-3.5 py-2.5 text-xs leading-relaxed"
+>
+  <div class="flex items-start gap-2.5">
+    <svg
+      data-alert-icon-error
+      class="mt-0.5 hidden h-4 w-4 shrink-0 text-rose-600"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10"></circle>
+      <line x1="12" x2="12" y1="8" y2="12"></line>
+      <line x1="12" x2="12.01" y1="16" y2="16"></line>
+    </svg>
+    <svg
+      data-alert-icon-success
+      class="mt-0.5 hidden h-4 w-4 shrink-0 text-emerald-600"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10"></circle>
+      <path d="m9 12 2 2 4-4"></path>
+    </svg>
+    <div class="flex-1">
+      <p data-alert-message class="font-medium"></p>
+      <slot />
+    </div>
+  </div>
+</div>

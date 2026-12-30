@@ -1,0 +1,213 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import StatsCard from '../../components/admin/StatsCard.astro';
+import OrdersTable from '../../components/admin/OrdersTable.astro';
+import OrderDetailsModal from '../../components/admin/OrderDetailsModal.astro';
+import { formatCurrency, orderService } from '../../lib/admin/order-service';
+
+const apiEnabled = Boolean(import.meta.env.PUBLIC_API_BASE_URL);
+const initialStats = apiEnabled
+  ? {
+      totalOrders: 0,
+      pendingOrders: 0,
+      confirmedOrders: 0,
+      processingOrders: 0,
+      shippedOrders: 0,
+      deliveredOrders: 0,
+      cancelledOrders: 0,
+      totalRevenue: 0,
+      todaysOrders: 0,
+    }
+  : orderService.getDashboardStats();
+const allOrders = apiEnabled ? [] : orderService.getAllOrders();
+
+// Build simple 7-day order distribution from mock orders
+const dayCountsMap = new Map<string, number>();
+for (const order of allOrders) {
+  const day = order.createdAt.slice(0, 10);
+  dayCountsMap.set(day, (dayCountsMap.get(day) ?? 0) + 1);
+}
+const sortedDays = Array.from(dayCountsMap.entries())
+  .sort((a, b) => a[0].localeCompare(b[0]))
+  .slice(-7);
+const maxDayCount = Math.max(1, ...sortedDays.map(([, count]) => count));
+---
+
+<AdminLayout title="Overview" activeNav="overview">
+  <!-- Page Header -->
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Dashboard</h1>
+      <p class="mt-1 text-sm text-slate-500">Welcome to Glowing Gel order management.</p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a
+        href="/admin/orders"
+        class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-slate-800"
+      >
+        Manage All Orders
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14"></path>
+          <path d="m12 5 7 7-7 7"></path>
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  <!-- Statistics Cards -->
+  <section aria-label="Order statistics" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <StatsCard
+      statKey="totalOrders"
+      label="Total Orders"
+      value={initialStats.totalOrders}
+      subtext="All mock orders in dataset"
+      icon="orders"
+    />
+    <StatsCard
+      statKey="pendingOrders"
+      label="Pending Orders"
+      value={initialStats.pendingOrders}
+      subtext="Awaiting confirmation"
+      icon="pending"
+    />
+    <StatsCard
+      statKey="confirmedOrders"
+      label="Confirmed Orders"
+      value={initialStats.confirmedOrders}
+      subtext="Ready for processing"
+      icon="confirmed"
+    />
+    <StatsCard
+      statKey="cancelledOrders"
+      label="Cancelled Orders"
+      value={initialStats.cancelledOrders}
+      subtext="Excluded from revenue"
+      icon="cancelled"
+    />
+    <StatsCard
+      statKey="totalRevenue"
+      label="Total Revenue"
+      value={formatCurrency(initialStats.totalRevenue)}
+      subtext="Non-cancelled orders (COD)"
+      icon="revenue"
+    />
+    <StatsCard
+      statKey="todaysOrders"
+      label="Today's Orders"
+      value={initialStats.todaysOrders}
+      subtext="Dec 30, 2026"
+      icon="today"
+    />
+  </section>
+
+  <!-- Simple Daily Order Volume Overview -->
+  <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <h2 class="text-sm font-semibold text-slate-900">Order Volume (Last 7 Active Days)</h2>
+        <p class="mt-0.5 text-xs text-slate-500">Calculated dynamically from the mock order dataset</p>
+      </div>
+      <span class="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600">
+        Glowing Gel · ৳890
+      </span>
+    </div>
+
+    <div class="mt-5 grid grid-cols-7 items-end gap-2 sm:gap-4 h-32">
+      {sortedDays.map(([dateStr, count]) => {
+        const heightPct = Math.max(12, Math.round((count / maxDayCount) * 100));
+        const shortLabel = new Date(`${dateStr}T00:00:00`).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+        });
+        return (
+          <div class="flex h-full flex-col items-center justify-end gap-1.5">
+            <span class="tabular-nums text-[11px] font-medium text-slate-600">{count}</span>
+            <div class="flex w-full max-w-[38px] flex-1 items-end">
+              <div
+                class="w-full rounded-t-md bg-slate-800/85 transition-all hover:bg-slate-900"
+                style={`height: ${heightPct}%`}
+                title={`${shortLabel}: ${count} order(s)`}
+              ></div>
+            </div>
+            <span class="text-[10px] font-medium text-slate-400 whitespace-nowrap">{shortLabel}</span>
+          </div>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- Recent Orders -->
+  <section class="space-y-3">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-base font-semibold text-slate-900">Recent Orders</h2>
+        <p class="text-xs text-slate-500">Latest 6 customer orders from the mock queue</p>
+      </div>
+      <a href="/admin/orders" class="text-xs font-medium text-slate-700 hover:text-slate-900 hover:underline">
+        View all →
+      </a>
+    </div>
+
+    <OrdersTable
+      compact={true}
+      tableBodyId="recent-orders-table-body"
+      mobileListId="recent-orders-mobile-list"
+      emptyStateId="recent-orders-empty-state"
+    />
+  </section>
+
+  <OrderDetailsModal />
+</AdminLayout>
+
+<script>
+  import { formatCurrency, getApiDashboardStats, getApiOrders, orderService } from '../../lib/admin/order-service';
+  import { renderOrdersList, setupOrderDetailsModal } from '../../lib/admin/order-ui';
+
+  const tableBody = document.getElementById('recent-orders-table-body');
+  const mobileList = document.getElementById('recent-orders-mobile-list');
+  const emptyState = document.getElementById('recent-orders-empty-state');
+
+  async function refreshStats() {
+    const apiEnabled = Boolean(import.meta.env.PUBLIC_API_BASE_URL);
+    const stats = apiEnabled
+      ? await getApiDashboardStats()
+      : orderService.getDashboardStats();
+    const map: Record<string, string | number> = {
+      totalOrders: stats.totalOrders,
+      pendingOrders: stats.pendingOrders,
+      confirmedOrders: stats.confirmedOrders,
+      cancelledOrders: stats.cancelledOrders,
+      totalRevenue: formatCurrency(stats.totalRevenue),
+      todaysOrders: stats.todaysOrders,
+    };
+
+    for (const [key, val] of Object.entries(map)) {
+      const el = document.querySelector(`[data-stat-value="${key}"]`);
+      if (el) el.textContent = String(val);
+    }
+  }
+
+  async function renderRecent() {
+    if (!tableBody || !mobileList || !emptyState) return;
+    const apiEnabled = Boolean(import.meta.env.PUBLIC_API_BASE_URL);
+    const recentOrders = apiEnabled
+      ? (await getApiOrders({ page: 1, pageSize: 6 })).orders
+      : orderService.getRecentOrders(6);
+    renderOrdersList(recentOrders, {
+      compact: true,
+      tableBody,
+      mobileList,
+      emptyState,
+      onViewOrder: (orderId) => modal.open(orderId),
+    });
+  }
+
+  const modal = setupOrderDetailsModal(() => {
+    refreshStats();
+    renderRecent();
+  });
+
+  refreshStats();
+  renderRecent();
+</script>

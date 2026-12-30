@@ -1,0 +1,134 @@
+---
+import '../styles/global.css';
+import {
+  HOME_CANONICAL_URL,
+  HOME_DESCRIPTION,
+  HOME_JSON_LD,
+  HOME_OPEN_GRAPH,
+  HOME_ROBOTS,
+  HOME_TITLE,
+  HOME_TWITTER_META,
+} from '../lib/seo';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = HOME_TITLE,
+  description = HOME_DESCRIPTION,
+} = Astro.props;
+const metaPixelId = (import.meta.env.PUBLIC_META_PIXEL_ID ?? '').trim();
+const tiktokPixelId = (import.meta.env.PUBLIC_TIKTOK_PIXEL_ID ?? '').trim();
+---
+
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={HOME_ROBOTS} />
+    <link rel="canonical" href={HOME_CANONICAL_URL} />
+    <link rel="icon" type="image/png" href="/images/logo.png" />
+    {HOME_OPEN_GRAPH.map(({ property, content }) => <meta property={property} content={content} />)}
+    {HOME_TWITTER_META.map(({ name, content }) => <meta name={name} content={content} />)}
+    <meta name="theme-color" content="#ffffff" />
+    <script type="application/ld+json" set:html={HOME_JSON_LD} />
+    {
+      metaPixelId && (
+        <script is:inline define:vars={{ metaPixelId }}>
+          if (metaPixelId && !window.__metaPixelInitialized) {
+            window.__metaPixelInitialized = true;
+            !(function (f, b, e, v, n, t, s) {
+              if (f.fbq) return;
+              n = f.fbq = function () {
+                n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+              };
+              if (!f._fbq) f._fbq = n;
+              n.push = n;
+              n.loaded = !0;
+              n.version = '2.0';
+              n.queue = [];
+              t = b.createElement(e);
+              t.async = !0;
+              t.src = v;
+              s = b.getElementsByTagName(e)[0];
+              s.parentNode.insertBefore(t, s);
+            })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+            window.fbq('init', metaPixelId);
+            window.fbq('track', 'PageView');
+            window.fbq('track', 'ViewContent', {
+              content_name: 'Glowing Gel',
+              value: 890,
+              currency: 'BDT',
+            });
+          }
+        </script>
+      )
+    }
+    {
+      tiktokPixelId && (
+        <script is:inline define:vars={{ tiktokPixelId }}>
+          if (tiktokPixelId && !window.__tiktokPixelInitialized) {
+            window.__tiktokPixelInitialized = true;
+            !(function (w, d, t) {
+              w.TiktokAnalyticsObject = t;
+              var q = (w[t] = w[t] || []);
+              q.methods = [
+                'page',
+                'track',
+                'identify',
+                'instances',
+                'debug',
+                'on',
+                'off',
+                'once',
+                'ready',
+                'alias',
+                'group',
+                'enableCookie',
+                'disableCookie',
+              ];
+              q.setAndDefer = function (o, m) {
+                o[m] = function () {
+                  o.push([m].concat([].slice.call(arguments, 0)));
+                };
+              };
+              for (var i = 0; i < q.methods.length; i++) q.setAndDefer(q, q.methods[i]);
+              q.load = function (e) {
+                var u = 'https://analytics.tiktok.com/i18n/pixel/events.js';
+                q._i = q._i || {};
+                q._i[e] = [];
+                q._i[e]._u = u;
+                q._t = q._t || {};
+                q._t[e] = +new Date();
+                q._o = q._o || {};
+                q._o[e] = {};
+                var s = d.createElement('script');
+                s.async = !0;
+                s.src = u + '?sdkid=' + e + '&lib=' + t;
+                var f = d.getElementsByTagName('script')[0];
+                f.parentNode.insertBefore(s, f);
+              };
+              q.load(tiktokPixelId);
+              q.page();
+            })(window, document, 'ttq');
+            window.ttq.track('ViewContent', {
+              content_name: 'Glowing Gel',
+              value: 890,
+              currency: 'BDT',
+            });
+          }
+        </script>
+      )
+    }
+  </head>
+  <body>
+    <main class="page-main">
+      <slot />
+    </main>
+  </body>
+</html>

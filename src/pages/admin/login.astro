@@ -1,0 +1,161 @@
+---
+import AuthLayout from '../../layouts/AuthLayout.astro';
+import AuthStatusAlert from '../../components/admin/auth/AuthStatusAlert.astro';
+import PasswordField from '../../components/admin/auth/PasswordField.astro';
+---
+
+<AuthLayout
+  title="Admin Login"
+  heading="Sign in to Admin"
+  subheading="Enter your credentials to access the Glowing Gel order dashboard."
+>
+  <form id="admin-login-form" class="space-y-4" novalidate>
+    <AuthStatusAlert id="login-alert" />
+
+    <!-- Email -->
+    <div class="space-y-1.5">
+      <label for="login-email" class="block text-xs font-medium text-slate-700">
+        Email address
+      </label>
+      <input
+        id="login-email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        required
+        placeholder="admin@glowinggel.com"
+        aria-describedby="login-email-error"
+        class="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+      />
+      <p id="login-email-error" class="hidden text-xs font-medium text-rose-600" role="alert"></p>
+    </div>
+
+    <!-- Password with show/hide toggle + Forgot password link -->
+    <PasswordField
+      id="login-password"
+      name="password"
+      label="Password"
+      autocomplete="current-password"
+      helperLinkHref="/admin/forgot-password"
+      helperLinkLabel="Forgot password?"
+    />
+
+    <!-- Remember Me -->
+    <div class="flex items-center justify-between pt-0.5">
+      <label for="login-remember" class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+        <input
+          id="login-remember"
+          name="rememberMe"
+          type="checkbox"
+          class="h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900/20 cursor-pointer"
+        />
+        <span>Remember me on this device</span>
+      </label>
+    </div>
+
+    <!-- Submit -->
+    <button
+      id="login-submit-btn"
+      type="submit"
+      class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white shadow-2xs transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+    >
+      <svg
+        data-btn-spinner
+        class="hidden h-4 w-4 animate-spin text-white"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+      >
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4z"></path>
+      </svg>
+      <span data-btn-label>Sign in</span>
+    </button>
+  </form>
+
+  <script>
+    import { authService } from '../../lib/admin/auth-service';
+    import { AUTH_ROUTES } from '../../lib/admin/auth-types';
+    import { validateEmail, validateLoginPassword } from '../../lib/admin/auth-validation';
+    import {
+      hideAuthAlert,
+      setFieldError,
+      setSubmitLoading,
+      showAuthAlert,
+    } from '../../lib/admin/auth-form-ui';
+
+    const form = document.getElementById('admin-login-form') as HTMLFormElement | null;
+    const emailInput = document.getElementById('login-email') as HTMLInputElement | null;
+    const passwordInput = document.getElementById('login-password') as HTMLInputElement | null;
+    const rememberInput = document.getElementById('login-remember') as HTMLInputElement | null;
+    const submitBtn = document.getElementById('login-submit-btn') as HTMLButtonElement | null;
+
+    emailInput?.addEventListener('input', () => {
+      setFieldError('login-email', null);
+      hideAuthAlert('login-alert');
+    });
+
+    passwordInput?.addEventListener('input', () => {
+      setFieldError('login-password', null);
+      hideAuthAlert('login-alert');
+    });
+
+    form?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      hideAuthAlert('login-alert');
+
+      const email = emailInput?.value ?? '';
+      const password = passwordInput?.value ?? '';
+      const rememberMe = rememberInput?.checked ?? false;
+
+      const emailError = validateEmail(email);
+      const passwordError = validateLoginPassword(password);
+
+      setFieldError('login-email', emailError);
+      setFieldError('login-password', passwordError);
+
+      if (emailError || passwordError) {
+        showAuthAlert('login-alert', 'error', 'Please fix the highlighted fields to continue.');
+        return;
+      }
+
+      setSubmitLoading(submitBtn, true, 'Sign in', 'Signing in...');
+
+      try {
+        const result = await authService.login({ email, password, rememberMe });
+
+        if (!result.success) {
+          if (result.fieldErrors?.email) {
+            setFieldError('login-email', result.fieldErrors.email);
+          }
+          if (result.fieldErrors?.password) {
+            setFieldError('login-password', result.fieldErrors.password);
+          }
+          showAuthAlert('login-alert', 'error', result.message);
+          return;
+        }
+
+        showAuthAlert('login-alert', 'success', result.message);
+
+        const params = new URLSearchParams(window.location.search);
+        const redirectTarget = params.get('redirect');
+        const safeRedirect =
+          redirectTarget && redirectTarget.startsWith('/admin')
+            ? redirectTarget
+            : AUTH_ROUTES.DASHBOARD;
+
+        window.setTimeout(() => {
+          window.location.assign(safeRedirect);
+        }, 700);
+      } catch {
+        showAuthAlert(
+          'login-alert',
+          'error',
+          'Unable to complete sign in right now. Please try again.'
+        );
+      } finally {
+        setSubmitLoading(submitBtn, false, 'Sign in', 'Signing in...');
+      }
+    });
+  </script>
+</AuthLayout>

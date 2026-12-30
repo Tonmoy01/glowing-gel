@@ -1,0 +1,155 @@
+---
+import '../styles/admin.css';
+
+export interface Props {
+  title: string;
+  heading: string;
+  subheading: string;
+}
+
+const { title, heading, subheading } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} — Glowing Gel Admin</title>
+  </head>
+  <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+    <div class="flex min-h-screen flex-col justify-between px-4 py-8 sm:px-6 lg:px-8">
+      <!-- Top Bar -->
+      <header class="mx-auto flex w-full max-w-md items-center justify-between">
+        <a
+          href="/admin"
+          class="inline-flex items-center gap-2.5 text-slate-900 no-underline transition-opacity hover:opacity-85"
+        >
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white shadow-xs">
+            <svg
+              class="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col leading-tight">
+            <span class="text-sm font-semibold tracking-tight text-slate-900">Glowing Gel</span>
+            <span class="text-[11px] font-medium text-slate-500">Orders Admin</span>
+          </div>
+        </a>
+
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800"
+          title="Frontend authentication preview. Backend API not connected yet."
+        >
+          <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+          <span>Demo Mode</span>
+        </span>
+      </header>
+
+      <!-- Main Auth Card -->
+      <main class="mx-auto my-8 w-full max-w-md">
+        <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <div class="mb-6">
+            <h1 class="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+              {heading}
+            </h1>
+            <p class="mt-1.5 text-sm text-slate-500">
+              {subheading}
+            </p>
+          </div>
+
+          <slot />
+        </div>
+
+        <!-- Development Notice -->
+        <div
+          role="note"
+          class="mt-4 flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600 shadow-2xs"
+        >
+          <svg
+            class="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" x2="12" y1="8" y2="12"></line>
+            <line x1="12" x2="12.01" y1="16" y2="16"></line>
+          </svg>
+          <p class="leading-relaxed">
+            <strong class="font-semibold text-slate-800">Development Preview:</strong>
+            Authentication runs in frontend demo mode. No credentials are stored in
+            <code class="rounded bg-slate-100 px-1 py-0.5 text-[11px] text-slate-700">localStorage</code>
+            and backend APIs are not connected yet.
+          </p>
+        </div>
+      </main>
+
+      <!-- Footer -->
+      <footer class="mx-auto flex w-full max-w-md flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <a
+          href="/"
+          class="inline-flex items-center gap-1.5 font-medium text-slate-600 transition-colors hover:text-slate-900"
+        >
+          <svg
+            class="h-3.5 w-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m15 18-6-6 6-6"></path>
+          </svg>
+          Back to Storefront
+        </a>
+        <a
+          href="/admin"
+          class="font-medium text-slate-500 transition-colors hover:text-slate-900"
+        >
+          Dashboard Preview
+        </a>
+      </footer>
+    </div>
+
+    <!-- Shared Show/Hide Password Toggle Handler -->
+    <script>
+      document.addEventListener('click', (event) => {
+        const target = event.target as HTMLElement | null;
+        const toggleBtn = target?.closest<HTMLButtonElement>('[data-password-toggle]');
+        if (!toggleBtn) return;
+
+        const inputId = toggleBtn.dataset.passwordToggle;
+        if (!inputId) return;
+
+        const input = document.getElementById(inputId) as HTMLInputElement | null;
+        if (!input) return;
+
+        const isHidden = input.type === 'password';
+        input.type = isHidden ? 'text' : 'password';
+        toggleBtn.setAttribute('aria-pressed', String(isHidden));
+        toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+
+        const eyeOpen = toggleBtn.querySelector('[data-eye-open]');
+        const eyeClosed = toggleBtn.querySelector('[data-eye-closed]');
+        eyeOpen?.classList.toggle('hidden', isHidden);
+        eyeClosed?.classList.toggle('hidden', !isHidden);
+      });
+    </script>
+  </body>
+</html>

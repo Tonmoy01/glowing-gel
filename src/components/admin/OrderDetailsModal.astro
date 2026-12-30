@@ -1,0 +1,163 @@
+---
+import { ALL_ORDER_STATUSES, ORDER_STATUS_META } from '../../lib/admin/order-types';
+---
+
+<div
+  id="order-details-modal"
+  class="fixed inset-0 z-50 hidden items-center justify-center p-4"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modal-order-title"
+>
+  <!-- Backdrop -->
+  <div
+    id="order-modal-backdrop"
+    class="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px]"
+    aria-hidden="true"
+  ></div>
+
+  <!-- Modal Panel -->
+  <div class="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+    <!-- Header -->
+    <div class="flex items-start justify-between border-b border-slate-100 px-5 py-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <h2 id="modal-order-title" class="tabular-nums text-base font-semibold text-slate-900">
+            Order #—
+          </h2>
+          <span id="modal-status-badge"></span>
+        </div>
+        <p id="modal-order-date" class="mt-0.5 text-xs text-slate-500">—</p>
+      </div>
+
+      <button
+        id="order-modal-close"
+        type="button"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+        aria-label="Close order details"
+      >
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="admin-scroll flex-1 space-y-5 overflow-y-auto px-5 py-4 text-sm">
+      <!-- Customer Information -->
+      <section class="space-y-2.5">
+        <h3 class="text-xs font-semibold tracking-wider text-slate-400 uppercase">Customer Details</h3>
+        <div class="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-500">Name</span>
+            <span id="modal-customer-name" class="font-medium text-slate-900 text-right">—</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-500">Phone</span>
+            <div class="flex items-center gap-2">
+              <span id="modal-customer-phone" class="tabular-nums font-medium text-slate-900">—</span>
+              <button
+                id="modal-copy-phone"
+                type="button"
+                class="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+                title="Copy phone number"
+              >
+                <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                </svg>
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5 border-t border-slate-200/60 pt-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-slate-500">Delivery Address</span>
+              <button
+                id="modal-copy-address"
+                type="button"
+                class="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+                title="Copy delivery address"
+              >
+                <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                </svg>
+                Copy
+              </button>
+            </div>
+            <p id="modal-customer-address" class="text-xs leading-relaxed text-slate-700">—</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Order Summary -->
+      <section class="space-y-2.5">
+        <h3 class="text-xs font-semibold tracking-wider text-slate-400 uppercase">Order Summary</h3>
+        <div class="rounded-xl border border-slate-200/80 bg-white p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-500">Product</span>
+            <span id="modal-product-name" class="font-medium text-slate-900">—</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-500">Unit Price</span>
+            <span id="modal-unit-price" class="tabular-nums text-slate-700">—</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-500">Quantity</span>
+            <span id="modal-quantity" class="tabular-nums text-slate-700">—</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-500">Payment Method</span>
+            <span id="modal-payment-method" class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">—</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+            <span class="text-xs font-semibold text-slate-900">Total Amount</span>
+            <span id="modal-total-amount" class="tabular-nums text-base font-semibold text-slate-900">—</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Status Update -->
+      <section class="space-y-2.5">
+        <h3 class="text-xs font-semibold tracking-wider text-slate-400 uppercase">Update Order Status</h3>
+        <div class="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 space-y-2.5">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <select
+              id="modal-status-select"
+              class="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:border-slate-400 focus:outline-none cursor-pointer"
+            >
+              {ALL_ORDER_STATUSES.map((status) => (
+                <option value={status}>{ORDER_STATUS_META[status].label}</option>
+              ))}
+            </select>
+            <button
+              id="modal-status-save"
+              type="button"
+              class="inline-flex h-9 items-center justify-center rounded-lg bg-slate-900 px-4 text-xs font-medium text-white transition-colors hover:bg-slate-800 cursor-pointer"
+            >
+              Update Status
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500">
+            Temporary frontend-only update. Changes are not persisted to a database yet.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Footer -->
+    <div class="flex items-center justify-end border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+      <button
+        id="order-modal-close-footer"
+        type="button"
+        class="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+      >
+        Close
+      </button>
+    </div>
+  </div>
+</div>
