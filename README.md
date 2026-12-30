@@ -106,6 +106,15 @@ The host-specific proxy configuration cannot be supplied generically; its syntax
 
 Deploy this project as a Dockerfile app from the frontend project directory. The multi-stage [Dockerfile](./Dockerfile) builds the static site and serves it with Nginx on port `80`. Its defaults already build for `glowinggel.tech`; override the `PUBLIC_API_BASE_URL` and `PUBLIC_ORDER_URL` build arguments only if the API host changes.
 
+For local Docker use, build the image and publish container port `80` on host port `8080`:
+
+```sh
+docker build -t glowing-gel .
+docker run --rm -p 8080:80 glowing-gel
+```
+
+Then open `http://localhost:8080`. Change the left-hand port in `-p 8080:80` to use a different host port.
+
 Attach both `glowinggel.tech` and `admin.glowinggel.tech` to the frontend app on port `80`. Nginx serves the public homepage on the root domain and redirects the admin subdomain root to `/admin/`.
 
 The backend is a separate Dockploy app. Configure a higher-priority Dockploy/Traefik route for host `glowinggel.tech` plus path prefix `/api` to the backend port `5000`. Preserve the `/api` prefix so the Express routes match. This API route must take precedence over the frontend catch-all domain route.
