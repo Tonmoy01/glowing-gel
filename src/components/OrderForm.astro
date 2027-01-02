@@ -10,7 +10,7 @@ const orderUrl = configuredOrderUrl || (apiBaseUrl ? `${apiBaseUrl}/api/orders` 
   <label>ফোন নম্বর<input name="phone" type="tel" autocomplete="tel" placeholder="01XXXXXXXXX" required /></label>
   <label>ঠিকানা<textarea name="address" rows="3" autocomplete="street-address" placeholder="বাসা, রোড, থানা, জেলা" required></textarea></label>
   <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-  <button class="btn">অর্ডার কনফার্ম করুন (৳890)</button>
+  <button class="btn" data-order-submit>অর্ডার কনফার্ম করুন (৳890)</button>
   <p id="msg" role="status"></p>
 </form>
 

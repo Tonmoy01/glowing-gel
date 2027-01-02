@@ -21,6 +21,7 @@ export interface OrderService {
   getAllOrders(): Order[];
   getOrderById(id: string): Order | undefined;
   updateOrderStatus(id: string, status: OrderStatus): Order | undefined;
+  deleteOrder(id: string): boolean;
   getDashboardStats(referenceDate?: string): DashboardStats;
   getRecentOrders(limit?: number): Order[];
   resetMockData(): void;
@@ -141,6 +142,13 @@ class MockOrderService implements OrderService {
       status,
     };
     return { ...this.orders[index] };
+  }
+
+  deleteOrder(id: string): boolean {
+    const index = this.orders.findIndex((order) => order.id === id);
+    if (index === -1) return false;
+    this.orders.splice(index, 1);
+    return true;
   }
 
   getDashboardStats(referenceDate: string = MOCK_REFERENCE_DATE): DashboardStats {
@@ -266,6 +274,10 @@ class ApiOrderService implements OrderService {
     throw new Error('Use API async methods');
   }
 
+  deleteOrder(_id: string): boolean {
+    throw new Error('Use API async methods');
+  }
+
   getDashboardStats(_referenceDate?: string): DashboardStats {
     throw new Error('Use API async methods');
   }
@@ -339,6 +351,10 @@ export async function updateApiOrderStatus(id: string, status: OrderStatus): Pro
     { method: 'PATCH', body: JSON.stringify({ status: status.toUpperCase() }) }
   );
   return mapApiOrder(result.order);
+}
+
+export async function deleteApiOrder(id: string): Promise<void> {
+  await apiFetch<{ deleted: boolean }>(`/api/orders/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 export async function getApiOrderById(id: string): Promise<Order> {

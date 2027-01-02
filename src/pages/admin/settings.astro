@@ -4,69 +4,112 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 
 <AdminLayout title="Settings" activeNav="settings">
   <div>
-    <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Settings</h1>
-    <p class="mt-1 text-sm text-slate-500">Order management preferences and backend integration status.</p>
+    <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Product settings</h1>
+    <p class="mt-1 text-sm text-slate-500">Update the price and product image shown on the storefront.</p>
   </div>
 
-  <div class="grid gap-6 lg:grid-cols-2">
-    <!-- Placeholder Card 1 -->
-    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <h2 class="text-sm font-semibold text-slate-900">Store &amp; Product Defaults</h2>
-          <p class="mt-0.5 text-xs text-slate-500">Read-only preview. Configuration saving will be enabled after backend setup.</p>
-        </div>
-        <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
-          Placeholder
-        </span>
+  <section class="max-w-2xl space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+    <form id="product-settings-form" class="space-y-4">
+      <div>
+        <label for="product-price" class="mb-1.5 block text-sm font-medium text-slate-700">Price (BDT)</label>
+        <input
+          id="product-price"
+          name="price"
+          type="number"
+          min="1"
+          max="1000000"
+          step="1"
+          required
+          class="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm focus:border-slate-400 focus:outline-none"
+        />
       </div>
 
-      <div class="space-y-3 border-t border-slate-100 pt-4 text-sm">
-        <div class="flex items-center justify-between">
-          <span class="text-xs text-slate-500">Active Product</span>
-          <span class="font-medium text-slate-900">Glowing Gel</span>
-        </div>
-        <div class="flex items-center justify-between">
-          <span class="text-xs text-slate-500">Unit Price</span>
-          <span class="tabular-nums font-medium text-slate-900">৳890</span>
-        </div>
-        <div class="flex items-center justify-between">
-          <span class="text-xs text-slate-500">Payment Method</span>
-          <span class="font-medium text-slate-900">Cash on Delivery (COD)</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Placeholder Card 2 -->
-    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <h2 class="text-sm font-semibold text-slate-900">Backend Integration Status</h2>
-          <p class="mt-0.5 text-xs text-slate-500">Planned Express.js + PostgreSQL + Prisma endpoints.</p>
-        </div>
-        <span class="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800">
-          Not Connected
-        </span>
+      <div>
+        <label for="product-image-url" class="mb-1.5 block text-sm font-medium text-slate-700">Product image URL</label>
+        <input
+          id="product-image-url"
+          name="imageUrl"
+          type="text"
+          maxlength="2048"
+          required
+          placeholder="/images/product.jpg or https://example.com/product.jpg"
+          class="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm focus:border-slate-400 focus:outline-none"
+        />
+        <p class="mt-1.5 text-xs text-slate-500">Use an HTTPS image URL or a path hosted by the storefront.</p>
       </div>
 
-      <ul class="space-y-2 border-t border-slate-100 pt-4 font-mono text-xs text-slate-600">
-        <li class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2">
-          <span>GET /api/admin/orders</span>
-          <span class="text-[11px] text-slate-400">Planned</span>
-        </li>
-        <li class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2">
-          <span>GET /api/admin/orders/:id</span>
-          <span class="text-[11px] text-slate-400">Planned</span>
-        </li>
-        <li class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2">
-          <span>PATCH /api/admin/orders/:id/status</span>
-          <span class="text-[11px] text-slate-400">Planned</span>
-        </li>
-        <li class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2">
-          <span>GET /api/admin/dashboard/stats</span>
-          <span class="text-[11px] text-slate-400">Planned</span>
-        </li>
-      </ul>
-    </section>
-  </div>
+      <div class="overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+        <img id="product-image-preview" src="/images/product.jpg" alt="Product image preview" class="h-56 w-full object-contain" />
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          id="product-settings-save"
+          type="submit"
+          class="inline-flex h-10 items-center justify-center rounded-lg bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Save product
+        </button>
+        <p id="product-settings-message" class="text-sm text-slate-600" role="status" aria-live="polite"></p>
+      </div>
+    </form>
+  </section>
 </AdminLayout>
+
+<script>
+  import { getAdminProduct, saveAdminProduct } from '../../lib/admin/product-service';
+
+  const form = document.getElementById('product-settings-form') as HTMLFormElement | null;
+  const priceInput = document.getElementById('product-price') as HTMLInputElement | null;
+  const imageInput = document.getElementById('product-image-url') as HTMLInputElement | null;
+  const imagePreview = document.getElementById('product-image-preview') as HTMLImageElement | null;
+  const saveButton = document.getElementById('product-settings-save') as HTMLButtonElement | null;
+  const message = document.getElementById('product-settings-message');
+
+  function showMessage(text: string, isError = false) {
+    if (!message) return;
+    message.textContent = text;
+    message.className = `text-sm ${isError ? 'text-rose-700' : 'text-emerald-700'}`;
+  }
+
+  if (!import.meta.env.PUBLIC_API_BASE_URL && saveButton) {
+    saveButton.disabled = true;
+    showMessage('Set PUBLIC_API_BASE_URL to connect product settings.', true);
+  } else {
+    getAdminProduct()
+      .then((product) => {
+        if (priceInput) priceInput.value = String(product.price);
+        if (imageInput) imageInput.value = product.imageUrl;
+        if (imagePreview) imagePreview.src = product.imageUrl;
+      })
+      .catch((error: unknown) => {
+        showMessage(error instanceof Error ? error.message : 'Unable to load product settings.', true);
+      });
+  }
+
+  imageInput?.addEventListener('input', () => {
+    if (imagePreview && imageInput.value.trim()) imagePreview.src = imageInput.value.trim();
+  });
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!priceInput || !imageInput || !saveButton) return;
+
+    saveButton.disabled = true;
+    showMessage('Saving…');
+    try {
+      const product = await saveAdminProduct({
+        price: Number(priceInput.value),
+        imageUrl: imageInput.value.trim(),
+      });
+      priceInput.value = String(product.price);
+      imageInput.value = product.imageUrl;
+      if (imagePreview) imagePreview.src = product.imageUrl;
+      showMessage('Product updated. Storefront changes are live.');
+    } catch (error) {
+      showMessage(error instanceof Error ? error.message : 'Unable to save product settings.', true);
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+</script>

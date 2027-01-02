@@ -36,6 +36,7 @@ export interface RenderOrdersOptions {
   emptyState: HTMLElement;
   onViewOrder: (orderId: string) => void;
   onStatusChange?: (orderId: string, newStatus: OrderStatus) => void;
+  onDeleteOrder?: (orderId: string) => void;
 }
 
 export function renderOrdersList(
@@ -49,6 +50,7 @@ export function renderOrdersList(
     emptyState,
     onViewOrder,
     onStatusChange,
+    onDeleteOrder,
   } = options;
 
   if (orders.length === 0) {
@@ -125,6 +127,11 @@ export function renderOrdersList(
           >
             View
           </button>
+          ${
+            onDeleteOrder
+              ? `<button type="button" data-delete-order="${escapeHtml(order.id)}" class="ml-1 inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-50 cursor-pointer">Delete</button>`
+              : ''
+          }
         </td>
       </tr>`;
     })
@@ -176,6 +183,11 @@ export function renderOrdersList(
           >
             View Details
           </button>
+          ${
+            onDeleteOrder
+              ? `<button type="button" data-delete-order="${escapeHtml(order.id)}" class="inline-flex items-center rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer">Delete</button>`
+              : ''
+          }
         </div>
       </div>`;
     })
@@ -193,6 +205,17 @@ export function renderOrdersList(
 
   bindViewButtons(tableBody);
   bindViewButtons(mobileList);
+
+  if (onDeleteOrder) {
+    [tableBody, mobileList].forEach((container) => {
+      container.querySelectorAll<HTMLButtonElement>('[data-delete-order]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const orderId = button.dataset.deleteOrder;
+          if (orderId) onDeleteOrder(orderId);
+        });
+      });
+    });
+  }
 
   if (onStatusChange) {
     tableBody
@@ -316,10 +339,10 @@ export function setupOrderDetailsModal(
       activeOrder = updated;
       populate(updated);
       onStatusUpdated(updated);
-      window.showAdminToast?.(
-        `Order ${updated.id} marked as ${ORDER_STATUS_META[updated.status].label} (temporary mock state)`,
-        'success'
-      );
+      const message = import.meta.env.PUBLIC_API_BASE_URL
+        ? `Order ${updated.id} marked as ${ORDER_STATUS_META[updated.status].label}`
+        : `Order ${updated.id} marked as ${ORDER_STATUS_META[updated.status].label} (temporary mock state)`;
+      window.showAdminToast?.(message, 'success');
     }
   });
 

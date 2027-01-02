@@ -7,15 +7,6 @@ import OrderDetailsModal from '../../components/admin/OrderDetailsModal.astro';
 ---
 
 <AdminLayout title="Orders" activeNav="orders">
-  <button
-    slot="notice-action"
-    id="reset-mock-data-btn"
-    type="button"
-    class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
-  >
-    Reset Mock Data
-  </button>
-
   <!-- Page Header -->
   <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
     <div>
@@ -24,9 +15,9 @@ import OrderDetailsModal from '../../components/admin/OrderDetailsModal.astro';
     </div>
 
     <div class="flex items-center gap-2 text-xs text-slate-500">
-      <span class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 shadow-2xs">
-        Product: Glowing Gel (৳890 · COD)
-      </span>
+      <a href="/admin/settings" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 shadow-2xs hover:bg-slate-50">
+        Manage Product
+      </a>
     </div>
   </div>
 
@@ -49,7 +40,7 @@ import OrderDetailsModal from '../../components/admin/OrderDetailsModal.astro';
     ORDER_STATUS_META,
     type OrderStatus,
   } from '../../lib/admin/order-types';
-  import { getApiDashboardStats, getApiOrders, orderService, updateApiOrderStatus } from '../../lib/admin/order-service';
+  import { deleteApiOrder, getApiDashboardStats, getApiOrders, orderService, updateApiOrderStatus } from '../../lib/admin/order-service';
   import { renderOrdersList, setupOrderDetailsModal } from '../../lib/admin/order-ui';
 
   interface FilterState {
@@ -85,7 +76,6 @@ import OrderDetailsModal from '../../components/admin/OrderDetailsModal.astro';
   const pageSizeSelect = document.getElementById('pagination-page-size') as HTMLSelectElement | null;
   const prevPageBtn = document.getElementById('pagination-prev') as HTMLButtonElement | null;
   const nextPageBtn = document.getElementById('pagination-next') as HTMLButtonElement | null;
-  const resetMockBtn = document.getElementById('reset-mock-data-btn');
 
   async function updateStatusTabCounts() {
     const stats = Boolean(import.meta.env.PUBLIC_API_BASE_URL)
@@ -180,9 +170,25 @@ import OrderDetailsModal from '../../components/admin/OrderDetailsModal.astro';
         if (updated) {
           render();
           window.showAdminToast?.(
-            `Order ${updated.id} updated to ${ORDER_STATUS_META[updated.status].label} (temporary mock state)`,
+            apiEnabled
+              ? `Order ${updated.id} updated to ${ORDER_STATUS_META[updated.status].label}`
+              : `Order ${updated.id} updated to ${ORDER_STATUS_META[updated.status].label} (temporary mock state)`,
             'success'
           );
+        }
+      },
+      onDeleteOrder: async (orderId) => {
+        if (!window.confirm('Delete this order and its customer details? This cannot be undone.')) return;
+        try {
+          if (apiEnabled) {
+            await deleteApiOrder(orderId);
+          } else {
+            orderService.deleteOrder(orderId);
+          }
+          render();
+          window.showAdminToast?.('Order and customer details deleted', 'success');
+        } catch (error) {
+          window.showAdminToast?.(error instanceof Error ? error.message : 'Unable to delete order', 'warning');
         }
       },
     });
@@ -270,14 +276,6 @@ import OrderDetailsModal from '../../components/admin/OrderDetailsModal.astro';
   nextPageBtn?.addEventListener('click', () => {
     state.page += 1;
     render();
-  });
-
-  // Reset mock data
-  resetMockBtn?.addEventListener('click', () => {
-    orderService.resetMockData();
-    state.page = 1;
-    render();
-    window.showAdminToast?.('Mock dataset restored to initial state', 'info');
   });
 
   render();

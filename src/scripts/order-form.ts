@@ -65,7 +65,12 @@ export function initOrderForm(): void {
 
     fetch(orderUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: params })
       .then(async (res) => {
-        const json = await res.json() as { ok?: boolean; message?: string; errors?: Array<{ message?: string }> };
+        const json = await res.json() as {
+          ok?: boolean;
+          message?: string;
+          errors?: Array<{ message?: string }>;
+          order?: { totalAmount?: number };
+        };
         if (!res.ok || !json.ok) {
           const error = new Error(json.errors?.[0]?.message ?? json.message ?? 'অর্ডার যায়নি। আবার চেষ্টা করুন।');
           throw error;
@@ -76,7 +81,7 @@ export function initOrderForm(): void {
         if (!json.ok) throw new Error('Order failed');
         const eventPayload = {
           content_name: 'Glowing Gel',
-          value: 890,
+          value: json.order?.totalAmount ?? 890,
           currency: 'BDT',
         };
         if (window.fbq) window.fbq('track', 'Purchase', eventPayload);
