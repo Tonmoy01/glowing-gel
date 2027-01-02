@@ -118,3 +118,5 @@ Then open `http://localhost:8080`. Change the left-hand port in `-p 8080:80` to 
 Attach both `glowinggel.tech` and `admin.glowinggel.tech` to the frontend app on port `80`. Nginx serves the public homepage on the root domain and redirects the admin subdomain root to `/admin/`.
 
 The backend is a separate Dockploy app. Attach `api.glowinggel.tech` to that app on port `5000`. The Express application already serves its routes under `/api`, so proxy requests without removing or adding a path prefix.
+
+Admins can update the product image from **Product settings** by selecting a local PNG, JPEG, or WebP file or dragging it into the upload area (5 MB maximum). The backend stores the file and serves it to the storefront, so configure persistent storage for the backend's `UPLOAD_DIR` before deploying; otherwise uploaded images can be lost when the backend container is replaced.

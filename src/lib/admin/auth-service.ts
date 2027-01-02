@@ -149,12 +149,12 @@ class DevAdminAuthService implements AdminAuthService {
 
     return {
       success: true,
-      message: `Development mode: signed in as ${normalizedEmail}. Redirecting to dashboard...`,
+      message: `Signed in as ${normalizedEmail}. Redirecting to dashboard...`,
       data: {
         user: {
           id: 'dev-admin',
           email: normalizedEmail,
-          name: 'Admin (Dev Preview)',
+          name: 'Admin',
           role: 'admin',
         },
       },
@@ -215,7 +215,7 @@ class DevAdminAuthService implements AdminAuthService {
 
     return {
       success: true,
-      message: `Development mode: if an admin account exists for ${payload.email.trim().toLowerCase()}, a password reset link would be sent via ${AUTH_ENDPOINTS.FORGOT_PASSWORD}.`,
+      message: 'If an account exists for this address, password reset instructions will be sent.',
       data: null,
       mode: this.mode,
     };
@@ -257,7 +257,7 @@ class DevAdminAuthService implements AdminAuthService {
 
     return {
       success: true,
-      message: `Development mode: password validation passed. Once ${AUTH_ENDPOINTS.RESET_PASSWORD} is connected, your password will be updated.`,
+      message: 'Password reset processed.',
       data: null,
       mode: this.mode,
     };

@@ -1,4 +1,4 @@
-import { getPublicProduct } from '../lib/admin/product-service';
+import { getProductImageUrl, getPublicProduct } from '../lib/admin/product-service';
 
 export async function initProductDisplay(): Promise<void> {
   const baseUrl = (import.meta.env.PUBLIC_API_BASE_URL ?? '').trim();
@@ -7,7 +7,7 @@ export async function initProductDisplay(): Promise<void> {
   try {
     const product = await getPublicProduct();
     const image = document.querySelector<HTMLImageElement>('[data-product-image]');
-    if (image) image.src = product.imageUrl;
+    if (image) image.src = getProductImageUrl(product.imageUrl);
 
     const priceText = `৳${product.price.toLocaleString('en-BD')}`;
     document.querySelectorAll<HTMLElement>('[data-product-price]').forEach((element) => {

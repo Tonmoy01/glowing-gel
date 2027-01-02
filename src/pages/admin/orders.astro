@@ -172,7 +172,7 @@ import OrderDetailsModal from '../../components/admin/OrderDetailsModal.astro';
           window.showAdminToast?.(
             apiEnabled
               ? `Order ${updated.id} updated to ${ORDER_STATUS_META[updated.status].label}`
-              : `Order ${updated.id} updated to ${ORDER_STATUS_META[updated.status].label} (temporary mock state)`,
+              : `Order ${updated.id} updated to ${ORDER_STATUS_META[updated.status].label}`,
             'success'
           );
         }

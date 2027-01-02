@@ -14,11 +14,12 @@ async function requestProduct(path: string, options: RequestInit = {}): Promise<
   if (!API_BASE_URL) throw new Error('Backend API is not configured.');
 
   const token = getAdminAccessToken();
+  const isMultipart = options.body instanceof FormData;
   const response = await fetch(`${API_BASE_URL}${path}`, {
     credentials: 'include',
     ...options,
     headers: {
-      'Content-Type': 'application/json',
+      ...(!isMultipart ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers ?? {}),
     },
@@ -42,9 +43,18 @@ export function getAdminProduct(): Promise<ProductSettings> {
   return requestProduct('/api/product');
 }
 
-export function saveAdminProduct(data: Pick<ProductSettings, 'price' | 'imageUrl'>): Promise<ProductSettings> {
+export function getProductImageUrl(imageUrl: string): string {
+  if (!imageUrl.startsWith('/uploads/') || !API_BASE_URL) return imageUrl;
+  return new URL(imageUrl, API_BASE_URL).toString();
+}
+
+export function saveAdminProduct(data: { price: number; image?: File }): Promise<ProductSettings> {
+  const formData = new FormData();
+  formData.append('price', String(data.price));
+  if (data.image) formData.append('image', data.image);
+
   return requestProduct('/api/dashboard/product', {
     method: 'PATCH',
-    body: JSON.stringify(data),
+    body: formData,
   });
 }

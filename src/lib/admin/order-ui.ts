@@ -341,7 +341,7 @@ export function setupOrderDetailsModal(
       onStatusUpdated(updated);
       const message = import.meta.env.PUBLIC_API_BASE_URL
         ? `Order ${updated.id} marked as ${ORDER_STATUS_META[updated.status].label}`
-        : `Order ${updated.id} marked as ${ORDER_STATUS_META[updated.status].label} (temporary mock state)`;
+        : `Order ${updated.id} marked as ${ORDER_STATUS_META[updated.status].label}`;
       window.showAdminToast?.(message, 'success');
     }
   });

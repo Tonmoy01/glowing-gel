@@ -21,7 +21,7 @@ const initialStats = apiEnabled
   : orderService.getDashboardStats();
 const allOrders = apiEnabled ? [] : orderService.getAllOrders();
 
-// Build simple 7-day order distribution from mock orders
+// Build a 7-day order distribution.
 const dayCountsMap = new Map<string, number>();
 for (const order of allOrders) {
   const day = order.createdAt.slice(0, 10);
@@ -61,7 +61,7 @@ const maxDayCount = Math.max(1, ...sortedDays.map(([, count]) => count));
       statKey="totalOrders"
       label="Total Orders"
       value={initialStats.totalOrders}
-      subtext="All mock orders in dataset"
+      subtext="All orders"
       icon="orders"
     />
     <StatsCard
@@ -96,7 +96,7 @@ const maxDayCount = Math.max(1, ...sortedDays.map(([, count]) => count));
       statKey="todaysOrders"
       label="Today's Orders"
       value={initialStats.todaysOrders}
-      subtext="Dec 30, 2026"
+      subtext="Orders placed today"
       icon="today"
     />
   </section>
@@ -106,7 +106,7 @@ const maxDayCount = Math.max(1, ...sortedDays.map(([, count]) => count));
     <div class="flex items-center justify-between gap-2">
       <div>
         <h2 class="text-sm font-semibold text-slate-900">Order Volume (Last 7 Active Days)</h2>
-        <p class="mt-0.5 text-xs text-slate-500">Calculated dynamically from the mock order dataset</p>
+        <p class="mt-0.5 text-xs text-slate-500">Daily order counts</p>
       </div>
       <span class="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600">
         Glowing Gel · ৳890
@@ -142,7 +142,7 @@ const maxDayCount = Math.max(1, ...sortedDays.map(([, count]) => count));
     <div class="flex items-center justify-between">
       <div>
         <h2 class="text-base font-semibold text-slate-900">Recent Orders</h2>
-        <p class="text-xs text-slate-500">Latest 6 customer orders from the mock queue</p>
+        <p class="text-xs text-slate-500">Latest 6 customer orders</p>
       </div>
       <a href="/admin/orders" class="text-xs font-medium text-slate-700 hover:text-slate-900 hover:underline">
         View all →

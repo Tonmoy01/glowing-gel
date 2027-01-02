@@ -25,17 +25,20 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
       </div>
 
       <div>
-        <label for="product-image-url" class="mb-1.5 block text-sm font-medium text-slate-700">Product image URL</label>
-        <input
-          id="product-image-url"
-          name="imageUrl"
-          type="text"
-          maxlength="2048"
-          required
-          placeholder="/images/product.jpg or https://example.com/product.jpg"
-          class="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm focus:border-slate-400 focus:outline-none"
-        />
-        <p class="mt-1.5 text-xs text-slate-500">Use an HTTPS image URL or a path hosted by the storefront.</p>
+        <p class="mb-1.5 block text-sm font-medium text-slate-700">Product image</p>
+        <div id="product-image-drop" class="rounded-lg border-2 border-dashed border-slate-300 p-5 text-center transition-colors">
+          <p class="text-sm text-slate-600">Drag and drop an image here</p>
+          <label for="product-image-file" class="mt-2 inline-flex cursor-pointer text-sm font-medium text-slate-900 underline">
+            or choose a file
+          </label>
+          <input
+            id="product-image-file"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            class="sr-only"
+          />
+          <p id="product-image-name" class="mt-2 text-xs text-slate-500">PNG, JPEG, or WebP; up to 5 MB.</p>
+        </div>
       </div>
 
       <div class="overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
@@ -57,14 +60,18 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 </AdminLayout>
 
 <script>
-  import { getAdminProduct, saveAdminProduct } from '../../lib/admin/product-service';
+  import { getAdminProduct, getProductImageUrl, saveAdminProduct } from '../../lib/admin/product-service';
 
   const form = document.getElementById('product-settings-form') as HTMLFormElement | null;
   const priceInput = document.getElementById('product-price') as HTMLInputElement | null;
-  const imageInput = document.getElementById('product-image-url') as HTMLInputElement | null;
+  const imageInput = document.getElementById('product-image-file') as HTMLInputElement | null;
   const imagePreview = document.getElementById('product-image-preview') as HTMLImageElement | null;
+  const imageDrop = document.getElementById('product-image-drop');
+  const imageName = document.getElementById('product-image-name');
   const saveButton = document.getElementById('product-settings-save') as HTMLButtonElement | null;
   const message = document.getElementById('product-settings-message');
+  let selectedImage: File | undefined;
+  let previewUrl: string | undefined;
 
   function showMessage(text: string, isError = false) {
     if (!message) return;
@@ -79,32 +86,61 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
     getAdminProduct()
       .then((product) => {
         if (priceInput) priceInput.value = String(product.price);
-        if (imageInput) imageInput.value = product.imageUrl;
-        if (imagePreview) imagePreview.src = product.imageUrl;
+        if (imagePreview) imagePreview.src = getProductImageUrl(product.imageUrl);
       })
       .catch((error: unknown) => {
         showMessage(error instanceof Error ? error.message : 'Unable to load product settings.', true);
       });
   }
 
-  imageInput?.addEventListener('input', () => {
-    if (imagePreview && imageInput.value.trim()) imagePreview.src = imageInput.value.trim();
+  function selectImage(file?: File) {
+    if (!file || !imagePreview || !imageName) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showMessage('Choose an image that is 5 MB or smaller.', true);
+      return;
+    }
+
+    selectedImage = file;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(file);
+    imagePreview.src = previewUrl;
+    imageName.textContent = file.name;
+    showMessage('Image ready to upload when you save.');
+  }
+
+  imageInput?.addEventListener('change', () => selectImage(imageInput.files?.[0]));
+  imageDrop?.addEventListener('dragover', (event) => {
+    event.preventDefault();
+    imageDrop.classList.add('border-slate-900', 'bg-slate-50');
+  });
+  imageDrop?.addEventListener('dragleave', (event) => {
+    event.preventDefault();
+    imageDrop.classList.remove('border-slate-900', 'bg-slate-50');
+  });
+  imageDrop?.addEventListener('drop', (event) => {
+    event.preventDefault();
+    imageDrop.classList.remove('border-slate-900', 'bg-slate-50');
+    selectImage((event as DragEvent).dataTransfer?.files[0]);
   });
 
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!priceInput || !imageInput || !saveButton) return;
+    if (!priceInput || !saveButton) return;
 
     saveButton.disabled = true;
     showMessage('Saving…');
     try {
       const product = await saveAdminProduct({
         price: Number(priceInput.value),
-        imageUrl: imageInput.value.trim(),
+        ...(selectedImage ? { image: selectedImage } : {}),
       });
       priceInput.value = String(product.price);
-      imageInput.value = product.imageUrl;
-      if (imagePreview) imagePreview.src = product.imageUrl;
+      if (imageInput) imageInput.value = '';
+      selectedImage = undefined;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = undefined;
+      if (imagePreview) imagePreview.src = getProductImageUrl(product.imageUrl);
+      if (imageName) imageName.textContent = 'PNG, JPEG, or WebP; up to 5 MB.';
       showMessage('Product updated. Storefront changes are live.');
     } catch (error) {
       showMessage(error instanceof Error ? error.message : 'Unable to save product settings.', true);
